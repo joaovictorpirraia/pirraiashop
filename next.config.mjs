@@ -1,5 +1,17 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // www → apex: uma URL só (mesmo cookie do pixel, métricas não se dividem).
+  // Permanente (308); path e query string (utm_*) são preservados.
+  async redirects() {
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "www.pirraiashop.com.br" }],
+        destination: "https://pirraiashop.com.br/:path*",
+        permanent: true,
+      },
+    ];
+  },
   images: {
     remotePatterns: [
       // CDN da Shopee (produção)
