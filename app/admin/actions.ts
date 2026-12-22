@@ -2092,37 +2092,55 @@ export async function descartarImportado3D(formData: FormData) {
 }
 
 /**
- * Sobe 1 foto pra galeria de uma peça 3D (append em produtos.fotos). A capa
- * continua sendo imagem_url; estas são as fotos extras da página do produto.
+ * Sobe 1 ou mais fotos pra galeria de uma peça 3D (append em produtos.fotos, na
+ * ordem em que foram selecionadas). A capa continua sendo imagem_url; estas são as
+ * fotos extras da página do produto. Arquivo inválido ou que falhar no upload é
+ * pulado sem derrubar os outros — a tela mostra quantas entraram e quantas não.
  * Duck-typing de File (não é global no Node 18 do EasyPanel) — ver adicionarProduto3D.
  */
-export async function adicionarFoto3D(formData: FormData) {
+export async function adicionarFotos3D(formData: FormData) {
   const produtoId = Number(formData.get("produtoId"));
-  const foto = formData.get("foto");
-  if (!produtoId || !foto || typeof foto === "string" || foto.size === 0) {
-    redirect("/admin/3d?erro=1");
-  }
-  if (!foto.type.startsWith("image/") || foto.size > 8 * 1024 * 1024) {
-    redirect("/admin/3d?erro=1"); // não é imagem ou passou de 8 MB
+  const arquivos = formData.getAll("foto").flatMap((f) => (typeof f !== "string" && f.size > 0 ? [f] : []));
+  if (!produtoId || arquivos.length === 0) {
+    redirect("/admin/3d?fotos=0");
   }
   const supabase = supabaseAdmin();
-  const ext = (foto.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
-  const caminho = `3d/galeria/${produtoId}-${Date.now()}.${ext}`;
-  const bytes = Buffer.from(await foto.arrayBuffer());
-  const { error: upErr } = await supabase.storage
-    .from("criativos")
-    .upload(caminho, bytes, { contentType: foto.type, upsert: true });
-  if (upErr) {
-    console.error("[admin] upload galeria 3D:", upErr.message);
-    redirect("/admin/3d?erro=1");
+  const lote = Date.now();
+  const enviadas = await Promise.all(
+    arquivos.map(async (foto, i): Promise<string | null> => {
+      if (!foto.type.startsWith("image/") || foto.size > 8 * 1024 * 1024) return null;
+      const ext = (foto.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+      const caminho = `3d/galeria/${produtoId}-${lote}-${i}.${ext}`;
+      const bytes = Buffer.from(await foto.arrayBuffer());
+      const { error } = await supabase.storage
+        .from("criativos")
+        .upload(caminho, bytes, { contentType: foto.type, upsert: true });
+      if (error) {
+        console.error("[admin] upload galeria 3D:", error.message);
+        return null;
+      }
+      return supabase.storage.from("criativos").getPublicUrl(caminho).data.publicUrl;
+    }),
+  );
+  const urls = enviadas.filter((u): u is string => u !== null);
+
+  if (urls.length > 0) {
+    // Se a leitura falhar, não grava: sobrescreveria a galeria existente.
+    const { data: prod, error: lerErr } = await supabase.from("produtos").select("fotos").eq("id", produtoId).single();
+    const { error: gravarErr } = lerErr
+      ? { error: lerErr }
+      : await supabase
+          .from("produtos")
+          .update({ fotos: [...((prod?.fotos as string[]) ?? []), ...urls] })
+          .eq("id", produtoId);
+    if (gravarErr) {
+      console.error("[admin] salvar galeria 3D:", gravarErr.message);
+      redirect(`/admin/3d?fotos=0&falhas=${arquivos.length}`);
+    }
   }
-  const url = supabase.storage.from("criativos").getPublicUrl(caminho).data.publicUrl;
-  const { data: prod } = await supabase.from("produtos").select("fotos").eq("id", produtoId).single();
-  const fotos = [...((prod?.fotos as string[]) ?? []), url];
-  await supabase.from("produtos").update({ fotos }).eq("id", produtoId);
   revalidatePath("/admin/3d");
   revalidatePath("/3d");
-  redirect("/admin/3d?ok=1");
+  redirect(`/admin/3d?fotos=${urls.length}&falhas=${arquivos.length - urls.length}`);
 }
 
 /** Remove uma URL da galeria (produtos.fotos) de uma peça 3D. */
