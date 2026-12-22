@@ -1787,6 +1787,40 @@ function whatsappNumero(): string {
 }
 
 /**
+ * Arquivos do campo "foto" (1 ou mais), sem os vazios. Duck-typing em vez de
+ * `instanceof File`: File não é global no Node 18 (EasyPanel), e referenciar o
+ * construtor lá derruba o server action com ReferenceError.
+ */
+function fotosDoForm(formData: FormData) {
+  return formData.getAll("foto").flatMap((f) => (typeof f !== "string" && f.size > 0 ? [f] : []));
+}
+
+/**
+ * Sobe as fotos pro bucket criativos em `{prefixo}-{i}.{ext}` e devolve as URLs na
+ * ordem recebida. Pula (não derruba) o que não é imagem, passa de 8 MB ou falha.
+ */
+async function enviarFotos3D(arquivos: ReturnType<typeof fotosDoForm>, prefixo: string): Promise<string[]> {
+  const supabase = supabaseAdmin();
+  const enviadas = await Promise.all(
+    arquivos.map(async (foto, i): Promise<string | null> => {
+      if (!foto.type.startsWith("image/") || foto.size > 8 * 1024 * 1024) return null;
+      const ext = (foto.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+      const caminho = `${prefixo}-${i}.${ext}`;
+      const bytes = Buffer.from(await foto.arrayBuffer());
+      const { error } = await supabase.storage
+        .from("criativos")
+        .upload(caminho, bytes, { contentType: foto.type, upsert: true });
+      if (error) {
+        console.error("[admin] upload foto 3D:", error.message);
+        return null;
+      }
+      return supabase.storage.from("criativos").getPublicUrl(caminho).data.publicUrl;
+    }),
+  );
+  return enviadas.filter((u): u is string => u !== null);
+}
+
+/**
  * Cadastra um produto PRÓPRIO (3D impresso pelo dono) na vitrine /3d. Sem link de
  * afiliado: o "short_url" é o link do WhatsApp com a mensagem de encomenda pronta.
  * proprio=true separa da vitrine de achadinhos. O clique passa pelo /r/{slug}
@@ -1800,31 +1834,21 @@ export async function adicionarProduto3D(formData: FormData) {
 
   const supabase = supabaseAdmin();
 
-  // foto: upload do PC tem prioridade; senão usa a URL colada (ex.: vinda do MakerWorld).
-  // Duck-typing em vez de `instanceof File`: File não é global no Node 18 (EasyPanel),
-  // e referenciar o construtor lá derruba o server action com ReferenceError.
-  let imagemUrl = String(formData.get("imagem_url") ?? "").trim();
-  const foto = formData.get("foto");
-  if (foto && typeof foto !== "string" && foto.size > 0) {
-    if (!foto.type.startsWith("image/") || foto.size > 8 * 1024 * 1024) {
-      redirect("/admin/3d?erro=1"); // não é imagem ou passou de 8 MB
-    }
-    const ext = (foto.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
-    const caminho = `3d/${Date.now()}-${slugBase || "peca"}.${ext}`;
-    const bytes = Buffer.from(await foto.arrayBuffer());
-    const { error: upErr } = await supabase.storage
-      .from("criativos")
-      .upload(caminho, bytes, { contentType: foto.type, upsert: true });
-    if (upErr) {
-      console.error("[admin] upload foto 3D:", upErr.message);
-      redirect("/admin/3d?erro=1");
-    }
-    imagemUrl = supabase.storage.from("criativos").getPublicUrl(caminho).data.publicUrl;
-  }
+  if (!titulo || !Number.isFinite(preco) || preco <= 0) redirect("/admin/3d?erro=1");
 
-  if (!titulo || !imagemUrl || !Number.isFinite(preco) || preco <= 0 || !/^https?:\/\//i.test(imagemUrl)) {
-    redirect("/admin/3d?erro=1");
+  // fotos do PC têm prioridade: a 1ª que subir vira a capa e as outras vão pra
+  // galeria. Sem foto do PC, a capa é a URL colada (ex.: vinda do MakerWorld).
+  let imagemUrl = String(formData.get("imagem_url") ?? "").trim();
+  let galeria: string[] = [];
+  const arquivos = fotosDoForm(formData);
+  const urls = await enviarFotos3D(arquivos, `3d/${Date.now()}-${slugBase || "peca"}`);
+  const falhas = arquivos.length - urls.length;
+  if (arquivos.length > 0) {
+    if (urls.length === 0) redirect(`/admin/3d?erro=1&falhas=${falhas}`);
+    [imagemUrl, ...galeria] = urls;
   }
+  if (!/^https?:\/\//i.test(imagemUrl)) redirect("/admin/3d?erro=1");
+
   const { data: prod, error: e1 } = await supabase
     .from("produtos")
     .insert({
@@ -1834,6 +1858,8 @@ export async function adicionarProduto3D(formData: FormData) {
       categoria: "3D",
       preco,
       imagem_url: imagemUrl,
+      // só manda a coluna quando tem extra; sem isso fica o default do banco
+      ...(galeria.length > 0 ? { fotos: galeria } : {}),
       descricao,
       proprio: true,
       status: "curado",
@@ -1865,7 +1891,7 @@ export async function adicionarProduto3D(formData: FormData) {
   revalidatePath("/admin/3d");
   revalidatePath("/3d");
   revalidatePath("/");
-  redirect("/admin/3d?ok=1");
+  redirect(`/admin/3d?ok=1${falhas > 0 ? `&falhas=${falhas}` : ""}`);
 }
 
 /** Remove um produto 3D da vitrine (desativa o link). */
@@ -2096,33 +2122,15 @@ export async function descartarImportado3D(formData: FormData) {
  * ordem em que foram selecionadas). A capa continua sendo imagem_url; estas são as
  * fotos extras da página do produto. Arquivo inválido ou que falhar no upload é
  * pulado sem derrubar os outros — a tela mostra quantas entraram e quantas não.
- * Duck-typing de File (não é global no Node 18 do EasyPanel) — ver adicionarProduto3D.
  */
 export async function adicionarFotos3D(formData: FormData) {
   const produtoId = Number(formData.get("produtoId"));
-  const arquivos = formData.getAll("foto").flatMap((f) => (typeof f !== "string" && f.size > 0 ? [f] : []));
+  const arquivos = fotosDoForm(formData);
   if (!produtoId || arquivos.length === 0) {
     redirect("/admin/3d?fotos=0");
   }
+  const urls = await enviarFotos3D(arquivos, `3d/galeria/${produtoId}-${Date.now()}`);
   const supabase = supabaseAdmin();
-  const lote = Date.now();
-  const enviadas = await Promise.all(
-    arquivos.map(async (foto, i): Promise<string | null> => {
-      if (!foto.type.startsWith("image/") || foto.size > 8 * 1024 * 1024) return null;
-      const ext = (foto.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
-      const caminho = `3d/galeria/${produtoId}-${lote}-${i}.${ext}`;
-      const bytes = Buffer.from(await foto.arrayBuffer());
-      const { error } = await supabase.storage
-        .from("criativos")
-        .upload(caminho, bytes, { contentType: foto.type, upsert: true });
-      if (error) {
-        console.error("[admin] upload galeria 3D:", error.message);
-        return null;
-      }
-      return supabase.storage.from("criativos").getPublicUrl(caminho).data.publicUrl;
-    }),
-  );
-  const urls = enviadas.filter((u): u is string => u !== null);
 
   if (urls.length > 0) {
     // Se a leitura falhar, não grava: sobrescreveria a galeria existente.
