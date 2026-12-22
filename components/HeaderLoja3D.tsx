@@ -3,6 +3,7 @@ import { WHATS_URL, INSTA_URL, INSTA_HANDLE } from "@/lib/contato3d";
 
 const MENU: Array<{ rotulo: string; href: string }> = [
   { rotulo: "Início", href: "/3d" },
+  { rotulo: "Monte sua caneca", href: "/3d/caneca" },
   { rotulo: "Categorias", href: "/3d#categorias" },
   { rotulo: "Novidades", href: "/3d#novidades" },
   { rotulo: "Como encomendar", href: WHATS_URL },
