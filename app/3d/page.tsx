@@ -72,6 +72,7 @@ export default async function Impressoes3D({
   const todas = [...itens].sort((a, b) => a.titulo.localeCompare(b.titulo, "pt"));
 
   // faixas promocionais (arte completa, texto e CTA embutidos) — uma por tema
+  const bannerCaneca = [{ src: "/banners/monte-sua-caneca.webp", href: "/3d/caneca", alt: "Monte sua caneca: escolha cores, nome, frase e logo e veja em 3D na hora", w: 1842, h: 854 }];
   const bannerNatal = [{ src: "/banners/natal.webp", href: "/3d?cat=Natal#catalogo", alt: "Natal Pirraia — peças 3D feitas por mim", w: 1842, h: 854 }];
   const bannerSensorial = [{ src: "/banners/sensorial.webp", href: "/3d?cat=Sensoriais#catalogo", alt: "Linha Sensorial — peças 3D que estimulam a criatividade e o bem-estar", w: 1842, h: 854 }];
   const bannerPresentear = [{ src: "/banners/presentear.webp", href: "/3d?cat=Brindes#catalogo", alt: "Brindes personalizados — peças 3D feitas por mim", w: 1843, h: 853 }];
@@ -97,6 +98,8 @@ export default async function Impressoes3D({
           </div>
 
           <Beneficios3D />
+
+          <BannersPromo3D banners={bannerCaneca} />
 
           {novidades.length > 0 && (
             <section id="novidades" className="scroll-mt-28 py-4 pt-2">

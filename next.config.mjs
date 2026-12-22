@@ -12,6 +12,22 @@ const nextConfig = {
       },
     ];
   },
+  // "Monte sua caneca": página estática gerada no projeto pirraia3d (npm run build:caneca)
+  // e copiada para public/montar-caneca. Não editar lá na mão.
+  async rewrites() {
+    return {
+      beforeFiles: [{ source: "/3d/caneca", destination: "/montar-caneca/caneca.html" }],
+    };
+  },
+  async headers() {
+    return [
+      {
+        // nomes com hash: mudou o conteúdo, muda o nome. O modelo 3D (3,6 MB) baixa uma vez só.
+        source: "/montar-caneca/assets/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+    ];
+  },
   images: {
     remotePatterns: [
       // CDN da Shopee (produção)

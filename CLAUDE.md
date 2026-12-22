@@ -44,6 +44,10 @@ configurado): cada merge na `main` precisa de um Deploy no painel.
   responde 503 até `SHOPEE_APP_ID`/`SECRET` existirem.
 - Rotas de API devolvem `200 {ok:false, erro}` em falha (o proxy do EasyPanel mascara 5xx).
 
+- **Monte sua caneca** (`/3d/caneca`): página estática em `public/montar-caneca/`, **gerada** no repo
+  `pirraia3d` (`npm run build:caneca`). Não editar aqui: mudar lá, gerar e trocar a pasta inteira.
+  O endereço vem do `rewrites` no `next.config.mjs`. Não usa Supabase nem pixel.
+
 ### Falta / pendências
 - **Trocar os produtos de exemplo por reais** (o botão "Limpar exemplos" já tirou os do seed; usar
   o `+ Produto` pra popular). Em ago/2026 a vitrine tinha só 1 real (Carregador Elgin).
