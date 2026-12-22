@@ -14,7 +14,7 @@ import {
   publicarNoFeed3D,
   precificarImportado3D,
   descartarImportado3D,
-  adicionarFoto3D,
+  adicionarFotos3D,
   removerFoto3D,
   salvarCores3D,
   definirCategoria3D,
@@ -82,6 +82,8 @@ export default async function Admin3D({
     ok?: string;
     erro?: string;
     removido?: string;
+    fotos?: string;
+    falhas?: string;
     titulo?: string;
     imagem_url?: string;
     licenca?: string;
@@ -125,6 +127,9 @@ export default async function Admin3D({
   // banner ativo da home /3d (MVP: 1 banner)
   const banner = await bannerAtivo();
 
+  const fotosOk = Number(searchParams.fotos) || 0;
+  const fotosFalhas = Number(searchParams.falhas) || 0;
+
   return (
     <main className="mx-auto max-w-4xl px-4 py-8">
       <div className="mb-1 flex items-center justify-between">
@@ -156,6 +161,19 @@ export default async function Admin3D({
       {searchParams.erro && (
         <p className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-medium text-red-700">
           Faltou algo (título, foto e preço são obrigatórios; a foto tem que ser uma URL http).
+        </p>
+      )}
+
+      {fotosOk > 0 && (
+        <p className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-medium text-emerald-700">
+          {fotosOk === 1 ? "1 foto adicionada" : `${fotosOk} fotos adicionadas`} à galeria.
+        </p>
+      )}
+      {searchParams.fotos !== undefined && (fotosFalhas > 0 || fotosOk === 0) && (
+        <p className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-medium text-red-700">
+          {fotosFalhas > 0
+            ? `${fotosFalhas === 1 ? "1 foto não entrou" : `${fotosFalhas} fotos não entraram`}. Confira se é imagem de até 8 MB e tente de novo.`
+            : "Escolha pelo menos uma foto."}
         </p>
       )}
 
@@ -483,16 +501,19 @@ export default async function Admin3D({
                   <div className="flex flex-col gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-[11px] font-bold uppercase tracking-wide text-fumo">Galeria</span>
-                      <form action={adicionarFoto3D} className="flex items-center gap-2">
+                      <form action={adicionarFotos3D} className="flex items-center gap-2">
                         <input type="hidden" name="produtoId" value={p.id} />
                         <input
                           name="foto"
                           type="file"
                           accept="image/*"
+                          multiple
+                          required
+                          aria-label="Fotos da galeria (pode escolher várias)"
                           className="text-xs text-tinta file:mr-2 file:rounded-md file:border-0 file:bg-pirraia file:px-2 file:py-1 file:text-[11px] file:font-bold file:text-white"
                         />
-                        <BotaoSubmit pendingLabel="…" className="rounded-lg bg-pirraia px-3 py-1.5 text-xs font-bold text-white transition hover:opacity-90">
-                          + Foto
+                        <BotaoSubmit pendingLabel="Enviando…" className="rounded-lg bg-pirraia px-3 py-1.5 text-xs font-bold text-white transition hover:opacity-90">
+                          + Fotos
                         </BotaoSubmit>
                       </form>
                     </div>
