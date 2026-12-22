@@ -169,13 +169,69 @@ export default async function Admin3D({
           {fotosOk === 1 ? "1 foto adicionada" : `${fotosOk} fotos adicionadas`} à galeria.
         </p>
       )}
-      {searchParams.fotos !== undefined && (fotosFalhas > 0 || fotosOk === 0) && (
+      {(fotosFalhas > 0 || (searchParams.fotos !== undefined && fotosOk === 0)) && (
         <p className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-medium text-red-700">
           {fotosFalhas > 0
             ? `${fotosFalhas === 1 ? "1 foto não entrou" : `${fotosFalhas} fotos não entraram`}. Confira se é imagem de até 8 MB e tente de novo.`
             : "Escolha pelo menos uma foto."}
         </p>
       )}
+
+      {/* FORM: adicionar produto 3D */}
+      <section className="mb-6 rounded-2xl border border-black/10 bg-white p-5">
+        <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-fumo">Adicionar peça 3D</h2>
+
+        {searchParams.licenca && (
+          <div
+            className={`mb-3 rounded-lg border px-3 py-2 text-xs ${
+              licencaComercialLivre(searchParams.licenca)
+                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                : "border-amber-300 bg-amber-50 text-amber-800"
+            }`}
+          >
+            Licença do modelo: <b>{searchParams.licenca}</b>.{" "}
+            {licencaComercialLivre(searchParams.licenca)
+              ? "Livre pra comércio (dê crédito ao criador se for BY)."
+              : "ATENÇÃO: essa licença NÃO libera vender o print sem a licença comercial do criador. Confirma no perfil dele antes de vender."}
+          </div>
+        )}
+        {searchParams.imagem_url && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={searchParams.imagem_url} alt="" className="mb-3 h-32 w-32 rounded-lg object-cover" />
+        )}
+
+        <form action={adicionarProduto3D} className="grid gap-3 sm:grid-cols-2">
+          <label className="flex flex-col gap-1 text-xs font-semibold text-fumo sm:col-span-2">
+            Nome da peça
+            <input name="titulo" required defaultValue={searchParams.titulo || ""} placeholder="ex: Suporte de celular articulado" className="rounded-lg border border-black/10 px-3 py-2 text-sm text-tinta outline-none focus:border-pirraia" />
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-semibold text-fumo sm:col-span-2">
+            Fotos do PC (pode escolher várias: a primeira vira a capa, as outras vão pra galeria)
+            <input name="foto" type="file" accept="image/*" multiple className="rounded-lg border border-black/10 px-3 py-2 text-sm text-tinta file:mr-3 file:rounded-md file:border-0 file:bg-pirraia file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white outline-none" />
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-semibold text-fumo sm:col-span-2">
+            …ou cole uma URL (é o que vem do MakerWorld pelo bookmarklet; só vale se não escolher foto do PC)
+            <input name="imagem_url" defaultValue={searchParams.imagem_url || ""} placeholder="https://..." className="rounded-lg border border-black/10 px-3 py-2 text-sm text-tinta outline-none focus:border-pirraia" />
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-semibold text-fumo">
+            Preço (R$)
+            <input name="preco" required type="number" step="0.01" min="0" placeholder="49.90" className="rounded-lg border border-black/10 px-3 py-2 text-sm text-tinta outline-none focus:border-pirraia" />
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-semibold text-fumo">
+            Slug (opcional)
+            <input name="slug" placeholder="suporte-celular" className="rounded-lg border border-black/10 px-3 py-2 text-sm text-tinta outline-none focus:border-pirraia" />
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-semibold text-fumo sm:col-span-2">
+            Descrição (opcional)
+            <textarea name="descricao" rows={2} placeholder="material, cores, prazo…" className="resize-y rounded-lg border border-black/10 px-3 py-2 text-sm text-tinta outline-none focus:border-pirraia" />
+          </label>
+          <div className="sm:col-span-2">
+            <BotaoSubmit pendingLabel="Adicionando…" className="rounded-lg bg-[#25D366] px-5 py-2 text-sm font-bold text-white transition hover:brightness-95">
+              Adicionar à /3d
+            </BotaoSubmit>
+          </div>
+        </form>
+      </section>
 
       {/* BANNER da home /3d */}
       <section className="mb-6 rounded-2xl border border-black/10 bg-white p-5">
@@ -304,62 +360,6 @@ export default async function Admin3D({
           </div>
         </section>
       )}
-
-      {/* FORM: adicionar produto 3D */}
-      <section className="mb-8 rounded-2xl border border-black/10 bg-white p-5">
-        <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-fumo">Adicionar peça 3D</h2>
-
-        {searchParams.licenca && (
-          <div
-            className={`mb-3 rounded-lg border px-3 py-2 text-xs ${
-              licencaComercialLivre(searchParams.licenca)
-                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                : "border-amber-300 bg-amber-50 text-amber-800"
-            }`}
-          >
-            Licença do modelo: <b>{searchParams.licenca}</b>.{" "}
-            {licencaComercialLivre(searchParams.licenca)
-              ? "Livre pra comércio (dê crédito ao criador se for BY)."
-              : "ATENÇÃO: essa licença NÃO libera vender o print sem a licença comercial do criador. Confirma no perfil dele antes de vender."}
-          </div>
-        )}
-        {searchParams.imagem_url && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={searchParams.imagem_url} alt="" className="mb-3 h-32 w-32 rounded-lg object-cover" />
-        )}
-
-        <form action={adicionarProduto3D} className="grid gap-3 sm:grid-cols-2">
-          <label className="flex flex-col gap-1 text-xs font-semibold text-fumo sm:col-span-2">
-            Nome da peça
-            <input name="titulo" required defaultValue={searchParams.titulo || ""} placeholder="ex: Suporte de celular articulado" className="rounded-lg border border-black/10 px-3 py-2 text-sm text-tinta outline-none focus:border-pirraia" />
-          </label>
-          <label className="flex flex-col gap-1 text-xs font-semibold text-fumo sm:col-span-2">
-            Foto do PC (a tua foto do print converte mais)
-            <input name="foto" type="file" accept="image/*" className="rounded-lg border border-black/10 px-3 py-2 text-sm text-tinta file:mr-3 file:rounded-md file:border-0 file:bg-pirraia file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white outline-none" />
-          </label>
-          <label className="flex flex-col gap-1 text-xs font-semibold text-fumo sm:col-span-2">
-            …ou cole uma URL (é o que vem do MakerWorld pelo bookmarklet)
-            <input name="imagem_url" defaultValue={searchParams.imagem_url || ""} placeholder="https://..." className="rounded-lg border border-black/10 px-3 py-2 text-sm text-tinta outline-none focus:border-pirraia" />
-          </label>
-          <label className="flex flex-col gap-1 text-xs font-semibold text-fumo">
-            Preço (R$)
-            <input name="preco" required type="number" step="0.01" min="0" placeholder="49.90" className="rounded-lg border border-black/10 px-3 py-2 text-sm text-tinta outline-none focus:border-pirraia" />
-          </label>
-          <label className="flex flex-col gap-1 text-xs font-semibold text-fumo">
-            Slug (opcional)
-            <input name="slug" placeholder="suporte-celular" className="rounded-lg border border-black/10 px-3 py-2 text-sm text-tinta outline-none focus:border-pirraia" />
-          </label>
-          <label className="flex flex-col gap-1 text-xs font-semibold text-fumo sm:col-span-2">
-            Descrição (opcional)
-            <textarea name="descricao" rows={2} placeholder="material, cores, prazo…" className="resize-y rounded-lg border border-black/10 px-3 py-2 text-sm text-tinta outline-none focus:border-pirraia" />
-          </label>
-          <div className="sm:col-span-2">
-            <BotaoSubmit pendingLabel="Adicionando…" className="rounded-lg bg-[#25D366] px-5 py-2 text-sm font-bold text-white transition hover:brightness-95">
-              Adicionar à /3d
-            </BotaoSubmit>
-          </div>
-        </form>
-      </section>
 
       {/* LISTA */}
       <h2 className="mb-1 text-sm font-bold uppercase tracking-wide text-fumo">Na /3d ({lista.length})</h2>
