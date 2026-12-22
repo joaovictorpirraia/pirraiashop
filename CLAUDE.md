@@ -45,7 +45,7 @@ configurado): cada merge na `main` precisa de um Deploy no painel.
 - Rotas de API devolvem `200 {ok:false, erro}` em falha (o proxy do EasyPanel mascara 5xx).
 
 - **Monte sua caneca** (`/3d/caneca`): página estática em `public/montar-caneca/`, **gerada** no repo
-  `pirraia3d` (`npm run build:caneca`). Não editar aqui: mudar lá, gerar e trocar a pasta inteira.
+  `pirraia3d` (`npm run build:caneca`). Não editar aqui: mudar lá, gerar e trocar a pasta inteira. O cliente cria do zero ou em cima de um time (Santa Cruz, Náutico, Sport), com as tags.
   O endereço vem do `rewrites` no `next.config.mjs`. Não usa Supabase nem pixel.
 
 ### Falta / pendências
