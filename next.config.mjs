@@ -29,6 +29,13 @@ const nextConfig = {
     ];
   },
   images: {
+    // Guarda a versão reduzida por 30 dias. O padrão é 60 s: cada visita à /3d rebaixava
+    // as fotos originais do Supabase e estourou a cota. Trocou uma arte em public/?
+    // Use um nome de arquivo novo, senão o visitante vê a antiga por até 30 dias.
+    minimumCacheTTL: 60 * 60 * 24 * 30,
+    // menos tamanhos = menos downloads da original (cada largura baixa uma vez)
+    deviceSizes: [640, 828, 1200, 1920],
+    imageSizes: [64, 128, 256, 384],
     remotePatterns: [
       // CDN da Shopee (produção)
       { protocol: "https", hostname: "cf.shopee.com.br" },

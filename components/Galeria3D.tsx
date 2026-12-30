@@ -49,8 +49,7 @@ export function Galeria3D({
               }`}
             >
               {m.tipo === "foto" ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={m.url} alt="" className="h-full w-full object-cover" />
+                <Image src={m.url} alt="" fill sizes="64px" className="object-cover" />
               ) : (
                 <span className="flex h-full w-full items-center justify-center bg-tinta text-xs font-bold text-white">▶</span>
               )}

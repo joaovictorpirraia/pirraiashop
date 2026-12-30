@@ -9,6 +9,7 @@
     "lint": "next lint",
     "reel": "node --env-file-if-exists=.env.local --import tsx scripts/render-reel.ts",
     "reel:studio": "remotion studio remotion/index.ts",
+    "fotos-leves": "node --env-file-if-exists=.env.local --import tsx scripts/fotos-leves.ts",
     "test": "node --import tsx --test \"test/*.test.ts\"",
     "typecheck:reel": "tsc -p tsconfig.remotion.json --noEmit"
   },

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { supabaseAdmin } from "@/lib/supabase";
 import { slugify } from "@/lib/slug";
+import { prepararFoto, CACHE_LONGO, LADO_BANNER } from "@/lib/fotoLeve";
 import { reordenarVitrine } from "@/lib/ranking";
 import { pontuarPendentes, classificarCategoria, categorizarProdutos } from "@/lib/curadoria";
 import { gerarConteudo, salvarRascunho, gerarLegenda3D as gerarLegenda3DIA, type ProdutoParaConteudo } from "@/lib/conteudo";
@@ -1804,12 +1805,11 @@ async function enviarFotos3D(arquivos: ReturnType<typeof fotosDoForm>, prefixo: 
   const enviadas = await Promise.all(
     arquivos.map(async (foto, i): Promise<string | null> => {
       if (!foto.type.startsWith("image/") || foto.size > 8 * 1024 * 1024) return null;
-      const ext = (foto.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+      const { bytes, contentType, ext } = prepararFoto(Buffer.from(await foto.arrayBuffer()), foto.name, foto.type);
       const caminho = `${prefixo}-${i}.${ext}`;
-      const bytes = Buffer.from(await foto.arrayBuffer());
       const { error } = await supabase.storage
         .from("criativos")
-        .upload(caminho, bytes, { contentType: foto.type, upsert: true });
+        .upload(caminho, bytes, { contentType, cacheControl: CACHE_LONGO, upsert: true });
       if (error) {
         console.error("[admin] upload foto 3D:", error.message);
         return null;
@@ -1930,12 +1930,11 @@ export async function editarProduto3D(formData: FormData) {
     if (!foto.type.startsWith("image/") || foto.size > 8 * 1024 * 1024) {
       redirect("/admin/3d?erro=1"); // não é imagem ou passou de 8 MB
     }
-    const ext = (foto.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+    const { bytes, contentType, ext } = prepararFoto(Buffer.from(await foto.arrayBuffer()), foto.name, foto.type);
     const caminho = `3d/${Date.now()}-${slugify(titulo) || "peca"}.${ext}`;
-    const bytes = Buffer.from(await foto.arrayBuffer());
     const { error: upErr } = await supabase.storage
       .from("criativos")
-      .upload(caminho, bytes, { contentType: foto.type, upsert: true });
+      .upload(caminho, bytes, { contentType, cacheControl: CACHE_LONGO, upsert: true });
     if (upErr) {
       console.error("[admin] upload capa 3D:", upErr.message);
       redirect("/admin/3d?erro=1");
@@ -2204,12 +2203,11 @@ export async function salvarBanner(formData: FormData) {
     if (!foto.type.startsWith("image/") || foto.size > 8 * 1024 * 1024) {
       redirect("/admin/3d?erro=1");
     }
-    const ext = (foto.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+    const { bytes, contentType, ext } = prepararFoto(Buffer.from(await foto.arrayBuffer()), foto.name, foto.type, LADO_BANNER);
     const caminho = `3d/banner/${Date.now()}.${ext}`;
-    const bytes = Buffer.from(await foto.arrayBuffer());
     const { error: upErr } = await supabase.storage
       .from("criativos")
-      .upload(caminho, bytes, { contentType: foto.type, upsert: true });
+      .upload(caminho, bytes, { contentType, cacheControl: CACHE_LONGO, upsert: true });
     if (upErr) {
       console.error("[admin] upload banner 3D:", upErr.message);
       redirect("/admin/3d?erro=1");
